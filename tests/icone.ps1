@@ -1,0 +1,10 @@
+# Verifie l'icone embarquee dans l'EXE, celle d'un raccourci, et le demarrage de la version livree sans rien fermer.
+param($Exe,$Ico,$Base)
+Add-Type -ReferencedAssemblies System.Drawing 'using System;using System.Runtime.InteropServices;public class R{[DllImport("kernel32",CharSet=CharSet.Unicode)]public static extern IntPtr LoadLibraryExW(string f,IntPtr h,uint x);[DllImport("kernel32")]public static extern IntPtr FindResourceW(IntPtr m,IntPtr n,IntPtr t);[DllImport("kernel32")]public static extern IntPtr LoadResource(IntPtr m,IntPtr r);[DllImport("kernel32")]public static extern IntPtr LockResource(IntPtr r);[DllImport("kernel32")]public static extern int SizeofResource(IntPtr m,IntPtr r);public static byte[] Get(IntPtr m,int n,int t){var r=FindResourceW(m,(IntPtr)n,(IntPtr)t);if(r==IntPtr.Zero)return null;var b=new byte[SizeofResource(m,r)];Marshal.Copy(LockResource(LoadResource(m,r)),b,0,b.Length);return b;}}'
+$m=[R]::LoadLibraryExW($Exe,0,2); $g=[R]::Get($m,32512,14); $f=[IO.File]::ReadAllBytes($Ico); $n=[BitConverter]::ToUInt16($g,4); $same=0; $sz=@()
+for($i=0;$i -lt $n;$i++){ $id=[BitConverter]::ToUInt16($g,6+14*$i+12); $b=[R]::Get($m,$id,3); $o=[BitConverter]::ToInt32($f,6+16*$i+12); $sz+=$(if($g[6+14*$i]){$g[6+14*$i]}else{256}); if([Convert]::ToBase64String($b) -eq [Convert]::ToBase64String($f,$o,$b.Length)){$same++} }
+"icone de l'EXE : tailles $($sz -join ', ') ; identiques au fichier : $same/$n"
+$l="$Base\Lest.lnk"; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$Exe; $s.Save()
+$a=[Drawing.Icon]::ExtractAssociatedIcon($Exe).ToBitmap(); $a.Save("$Base\exe32.png"); "raccourci : cible $(Split-Path $s.TargetPath -Leaf), icone '$($s.IconLocation)' (index 0 de l'EXE)"; Remove-Item $l
+"version : $((Get-Item $Exe).VersionInfo.FileVersion), $([math]::Round((Get-Item $Exe).Length/1KB)) Ko"
+if((gp HKCU:\Software\Valve\Steam).RunningAppID -eq 0){ $q=Start-Process $Exe '--partie' -PassThru; $null=$q.Handle; $fin=$q.WaitForExit(10000); "version livree, interface WPF chargee puis quittee sans jeu : termine=$fin code=$($q.ExitCode)"; if(-not $fin){Stop-Process -Id $q.Id} }

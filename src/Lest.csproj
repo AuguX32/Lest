@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>assets\lest-katana.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>3.0.0</Version>
+    <Product>Lest</Product>
+    <AssemblyTitle>Lest</AssemblyTitle>
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <StartupObject>Lest.Program</StartupObject>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <EventSourceSupport>false</EventSourceSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0Size" Value="1048576" />
+    <RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />
+    <EmbeddedResource Include="assets\lest-katana.ico" LogicalName="icone-Katana.ico" />
+    <EmbeddedResource Include="assets\orion\Lest-Lift.ico" LogicalName="icone-Lift.ico" />
+    <EmbeddedResource Include="assets\orion\Lest-Orion.ico" LogicalName="icone-Orion.ico" />
+    <EmbeddedResource Include="assets\orion\Lest-Katana.gif" LogicalName="katana.gif" />
+  </ItemGroup>
+</Project>

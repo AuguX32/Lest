@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+*.user
+*.suo
+.vs/
+reglages.json
+reglages.json.*
+allegees.txt
+*.exe
+*.pdb
+*.log
