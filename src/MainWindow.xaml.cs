@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -28,14 +29,38 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => { Intro(); _timer.Start(); await RefreshAsync(); RiseRows(); };
         StateChanged += (_, _) => { Root.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0); if (WindowState == WindowState.Minimized) Native.EmptyWorkingSet(Native.GetCurrentProcess()); };
         SourceInitialized += (_, _) => { var round = 2; Native.DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref round, 4); };
+        AutoText.Text = Lang.T("set.auto.text", Lang.T("verdict.close"), Lang.T("verdict.ask"));
+        NoRules.Text = Lang.T("rules.none", Lang.T("tab.apps"));
+        foreach (var (tile, name) in new[] { (IconKatana, "look.katana"), (IconLift, "look.memory"), (IconOrion, "look.monogram") }) AutomationProperties.SetName(tile, Lang.T("look.icon", Lang.T(name)));
         LoadSettings();
         SetStatus();
     }
 
+    bool _replacing;
+    public void TakePlaceOf(MainWindow old)
+    {
+        _replacing = true;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        (Left, Top, Width, Height) = (old.RestoreBounds.Left, old.RestoreBounds.Top, old.RestoreBounds.Width, old.RestoreBounds.Height);
+        TabSettings.IsChecked = true;
+        Show();
+        WindowState = old.WindowState;
+        SettingsPage.ScrollToVerticalOffset(old.SettingsPage.VerticalOffset);
+        LangPick.Focus();
+    }
+
+    /// Au clavier, les flèches parcourent la liste ; le choix compte à la fermeture, sur Entrée ou en quittant le champ.
+    void OnLanguage(object? s, EventArgs e)
+    {
+        if (LangPick.IsDropDownOpen || LangPick.SelectedItem is not LangRow r || r.Code == Lang.Saved()) return;
+        Dispatcher.BeginInvoke(() => { if (IsVisible && r.Code != Lang.Saved()) _app.ChangeLanguage(r.Code); });
+    }
+    void OnLanguageKey(object s, System.Windows.Input.KeyEventArgs e) { if (e.Key == System.Windows.Input.Key.Enter) OnLanguage(s, e); }
+
     /// Le logo est tranché à l'ouverture : les deux moitiés s'écartent sous un trait de lumière.
     void Intro()
     {
-        if (!SlashLayer.Motion) return;
+        if (!SlashLayer.Motion || _replacing) return;
         LogoCut.BeginAnimation(OpacityProperty, SlashLayer.Keys((0, 0, null), (250, 1, null), (520, 1, null), (760, 0, SlashLayer.In)));
         LogoCut.BeginAnimation(Shape.StrokeDashOffsetProperty, SlashLayer.Keys((0, 36, null), (250, 36, null), (470, 0, SlashLayer.InOut)));
         foreach (var (t, x, y) in new[] { (LogoTop, 1.0, 1.0), (LogoFoot, -1.0, -1.0) })
@@ -76,10 +101,10 @@ public partial class MainWindow : Window
         if (_icon is null || name == _icon) return;
         _app.Settings = Settings.Update(x => x.Icone = name);
         ApplyIcon();
-        Watcher.RefreshIcon();
+        Watcher.Refresh();
     }
 
-    async void OnPreview(object s, RoutedEventArgs e) { if (!VictoryCard.IsVisible) await PlayVictory("Aperçu", "aperçu"); }
+    async void OnPreview(object s, RoutedEventArgs e) { if (!VictoryCard.IsVisible) await PlayVictory(Lang.T("look.sample"), "aperçu"); }
 
     /// Une lecture, puis la carte s'efface et rend sa mémoire.
     public async Task PlayVictory(string text, string why)
@@ -142,12 +167,12 @@ public partial class MainWindow : Window
     void Fill(List<AppGroup> apps)
     {
         // Un réglage a pu changer pendant l'analyse : il l'emporte.
-        foreach (var a in apps) if (_app.Settings.Rules.TryGetValue(a.Key, out var r) && !(a.MicInUse && r.Verdict == Verdict.Close)) (a.Verdict, a.Reason) = (r.Verdict, "Ton choix");
+        foreach (var a in apps) if (_app.Settings.Rules.TryGetValue(a.Key, out var r) && !(a.MicInUse && r.Verdict == Verdict.Close)) (a.Verdict, a.Reason) = (r.Verdict, Lang.T("reason.choice"));
         var sorted = apps.OrderByDescending(a => a.Verdict).ThenByDescending(a => a.Memory).ToList();
         // Les miettes ne méritent pas une ligne, sauf si elles vont être fermées ou ont été réglées.
         var shown = sorted.Where(a => a.Memory >= SmallApp || a.Verdict == Verdict.Close || _app.Settings.Rules.ContainsKey(a.Key)).ToList();
         var hidden = sorted.Count - shown.Count;
-        SmallText.Text = hidden == 0 ? "" : hidden == 1 ? "Une autre appli de moins de 5 Mo n'est pas affichée. " : $"{hidden} autres applis de moins de 5 Mo ne sont pas affichées. ";
+        SmallText.Text = Lang.Join(hidden switch { 0 => "", 1 => Lang.T("apps.small.one", Lang.Size(SmallApp)), _ => Lang.T("apps.small.other", hidden, Lang.Size(SmallApp)) }, Lang.T("apps.untouched"));
         foreach (var gone in _rows.Where(r => shown.All(a => a.Key != r.App.Key)).ToList()) _rows.Remove(gone);
         var reorder = !AppList.IsMouseOver && !AppList.IsKeyboardFocusWithin; // rien ne bouge sous la souris
         for (var i = 0; i < shown.Count; i++)
@@ -159,18 +184,18 @@ public partial class MainWindow : Window
 
         var (total, free) = Native.Ram();
         CountTo(free);
-        TotalText.Text = "  sur " + Format.Size(total);
+        TotalText.Text = "  " + Lang.T("apps.total", Lang.Size(total));
         long Sum(Verdict v) => sorted.Where(a => a.Verdict == v).Sum(a => a.Memory);
         var system = Math.Max(0, total - free - sorted.Sum(a => a.Memory));
-        var blocks = new List<Block> { new("*sys", "Windows, Steam et protégés", system, Paint("Hull")) };
+        var blocks = new List<Block> { new("*sys", Lang.T("block.system"), system, Paint("Hull")) };
         foreach (var (v, brush) in new[] { (Verdict.Keep, "Kept"), (Verdict.Ask, "Sand"), (Verdict.Close, "Buoy") })
             blocks.AddRange(sorted.Where(a => a.Verdict == v).Select(a => new Block(a.Key, a.Name, a.Memory, Paint(brush))));
-        blocks.Add(new("*free", "Libre", free, Paint("Panel")));
+        blocks.Add(new("*free", Lang.T("legend.free"), free, Paint("Panel")));
         Hold.Show(blocks);
 
         Legend.Children.Clear();
-        AddLegend("Hull", "Protégé", system); AddLegend("Kept", "Gardé", Sum(Verdict.Keep)); AddLegend("Sand", "À demander", Sum(Verdict.Ask));
-        AddLegend("Buoy", "À fermer", Sum(Verdict.Close)); AddLegend("Panel", "Libre", free);
+        AddLegend("Hull", Lang.T("legend.system"), system); AddLegend("Kept", Lang.T("legend.keep"), Sum(Verdict.Keep)); AddLegend("Sand", Lang.T("legend.ask"), Sum(Verdict.Ask));
+        AddLegend("Buoy", Lang.T("legend.close"), Sum(Verdict.Close)); AddLegend("Panel", Lang.T("legend.free"), free);
         ReleaseButton.IsEnabled = !_app.Busy && sorted.Any(a => a.Verdict is Verdict.Ask or Verdict.Close);
     }
 
@@ -179,8 +204,8 @@ public partial class MainWindow : Window
     {
         var from = _shownFree; _shownFree = free;
         if (SlashLayer.Motion && from > 0 && Math.Abs(free - from) > 100 << 20)
-            for (var i = 1; i < 16 && _shownFree == free; i++) { FreeText.Text = Format.Size((long)(from + (free - from) * (1 - Math.Pow(1 - i / 16.0, 3)))) + " libres"; await Task.Delay(28); }
-        if (_shownFree == free) FreeText.Text = Format.Size(free) + " libres";
+            for (var i = 1; i < 16 && _shownFree == free; i++) { FreeText.Text = Lang.T("apps.free", Lang.Size((long)(from + (free - from) * (1 - Math.Pow(1 - i / 16.0, 3))))); await Task.Delay(28); }
+        if (_shownFree == free) FreeText.Text = Lang.T("apps.free", Lang.Size(free));
     }
 
     static Brush Paint(string key) => (Brush)Application.Current.Resources[key];
@@ -191,19 +216,19 @@ public partial class MainWindow : Window
         var p = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 24, 4) };
         p.Children.Add(new Rectangle { Width = 11, Height = 11, RadiusX = 2, RadiusY = 2, Fill = Paint(brush), Stroke = Paint("Hull"), StrokeThickness = brush == "Panel" ? 1 : 0, Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Center });
         p.Children.Add(new TextBlock { Text = label + "  ", Foreground = Paint("Soft"), FontSize = 13 });
-        p.Children.Add(new TextBlock { Text = Format.Size(size), FontSize = 13 });
+        p.Children.Add(new TextBlock { Text = Lang.Size(size), FontSize = 13 });
         Legend.Children.Add(p);
     }
 
     public void SetStatus(string? message = null) => StatusText.Text = message ?? (
-        !_app.Settings.AutoMode ? "Surveillance en pause. Tu peux la réactiver dans les réglages."
-        : _app.Steam.Current != 0 ? $"{_app.Steam.GameName} est en cours."
-        : "En attente de ton prochain jeu Steam.");
+        !_app.Settings.AutoMode ? Lang.T("status.paused")
+        : _app.Steam.Current != 0 ? Lang.T("status.playing", _app.Steam.GameName!)
+        : Lang.T("status.waiting"));
 
     void SetRule(Row row, Verdict v)
     {
         _app.Settings = Settings.Update(s => s.Rules[row.App.Key] = new SavedRule { Name = row.App.Name, Verdict = v });
-        row.App.Verdict = v; row.App.Reason = "Ton choix";
+        row.App.Verdict = v; row.App.Reason = Lang.T("reason.choice");
         Dispatcher.BeginInvoke(() => Fill(_rows.Select(r => r.App).ToList()));
         LoadSettings();
     }
@@ -213,9 +238,11 @@ public partial class MainWindow : Window
         AutoSwitch.IsChecked = _app.Settings.AutoMode;
         ApplyIcon();
         LightSwitch.IsChecked = _app.Settings.LightenKept;
+        LangPick.ItemsSource ??= LangRow.All();
+        LangPick.SelectedItem = LangPick.Items.Cast<LangRow>().First(r => r.Code == Lang.Saved());
         BootSwitch.IsChecked = Settings.StartWithWindows;
         RuleList.ItemsSource = _app.Settings.Rules.OrderBy(r => r.Value.Name)
-            .Select(r => new RuleRow(r.Key, r.Value.Name, r.Value.Verdict switch { Verdict.Close => "Fermer", Verdict.Ask => "Demander", _ => "Garder" })).ToList();
+            .Select(r => new RuleRow(r.Key, Lang.Isolate(r.Value.Name), r.Value.Verdict switch { Verdict.Close => Lang.T("verdict.close"), Verdict.Ask => Lang.T("verdict.ask"), _ => Lang.T("verdict.keep") })).ToList();
         NoRules.Visibility = _app.Settings.Rules.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

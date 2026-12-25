@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 namespace Lest;
 
 /// Absent de la version finale. Variables d'environnement, pour que les processus enfants en héritent.
-static class TestHooks
+static partial class TestHooks
 {
     static string? Env(string n) => Environment.GetEnvironmentVariable(n);
     public static void Read()
@@ -46,6 +46,9 @@ static class TestHooks
             await Task.Delay(2500);
             foreach (var b in new[] { main.IconLift, main.IconOrion, main.IconKatana, main.IconOrion }) { b.IsChecked = true; await Task.Delay(400); Log("icones.txt", $"{app.Settings.Icone} {IconChoice.All[IconChoice.Current()]}"); }
         }
+        if (Env("LEST_LANGUES") != null) await Languages(app);
+        if (Env("LEST_MISEENPAGE") is { } pages) await Layout(app, pages);
+        if (Env("LEST_LANGUES") != null || Env("LEST_MISEENPAGE") != null) { app.Shutdown(); return; }
         if (Env("LEST_SHOTS") is not { } dir) return;
         Scanner.TestScope = null; // lecture seule : on n'appelle jamais Closer ici
         var w = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
@@ -75,8 +78,8 @@ static class TestHooks
     {
         if (Env("LEST_YES") is null) return;
         await Task.Delay(700);
-        File.WriteAllLines(Path.Combine(Settings.Dir, "question.txt"), p.List.Items.Cast<Row>().Select(r => r.Name).Append(p.TitleText.Text));
-        foreach (Row r in p.List.Items) r.Selected = r.Name != "garde";
+        File.WriteAllLines(Path.Combine(Settings.Dir, "question.txt"), p.List.Items.Cast<Row>().Select(r => r.App.Name).Append(p.TitleText.Text));
+        foreach (Row r in p.List.Items) r.Selected = r.App.Name != "garde";
         p.CloseButton.IsEnabled = true; p.CloseButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         while (p.Result.Visibility != Visibility.Visible) await Task.Delay(100);
         File.WriteAllText(Path.Combine(Settings.Dir, "statut.txt"), p.ResultText.Text);

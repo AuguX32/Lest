@@ -127,7 +127,11 @@ public sealed class SlashLayer : Canvas
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
             foreach (var (el, box) in targets)
+            {
+                if (Lang.Rtl) dc.PushTransform(new ScaleTransform(-1, 1, box.X - all.X + box.Width / 2, 0)); // le miroir vient d'un parent, le pinceau ne le voit pas
                 dc.DrawRectangle(new VisualBrush(el) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect((Point)VisualTreeHelper.GetOffset(el), el.RenderSize), Stretch = Stretch.Fill }, null, new Rect(box.X - all.X, box.Y - all.Y, box.Width, box.Height));
+                if (Lang.Rtl) dc.Pop();
+            }
         bmp.Render(dv); bmp.Freeze();
         return bmp;
     }

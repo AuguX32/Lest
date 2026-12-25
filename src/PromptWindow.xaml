@@ -1,35 +1,35 @@
 <Window x:Class="Lest.PromptWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Lest"
-        Title="Lest - Je ferme aussi ça ?" Width="480" SizeToContent="Height" MaxHeight="640" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
-        Topmost="True" ShowActivated="False" WindowStartupLocation="Manual" Foreground="{StaticResource Text}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-  <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Hull}" BorderThickness="1" CornerRadius="12"><Border.RenderTransform><TranslateTransform x:Name="Lift"/></Border.RenderTransform>
+        Title="Lest" Width="480" SizeToContent="Height" MaxHeight="640" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        Topmost="True" ShowActivated="False" WindowStartupLocation="Manual" Foreground="{StaticResource Text}" FontFamily="{DynamicResource Body}" Language="{DynamicResource Tongue}" NumberSubstitution.Substitution="European" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Border FlowDirection="{DynamicResource Flow}" Background="{StaticResource Bg}" BorderBrush="{StaticResource Hull}" BorderThickness="1" CornerRadius="12"><Border.RenderTransform><TranslateTransform x:Name="Lift"/></Border.RenderTransform>
    <Grid>
     <DockPanel x:Name="Question" Margin="24,20,24,20" LastChildFill="True">
       <StackPanel DockPanel.Dock="Top">
-        <TextBlock x:Name="TitleText" FontFamily="{StaticResource Sign}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="TitleText" FontFamily="{DynamicResource Sign}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
         <TextBlock x:Name="SubText" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="0,5,0,12"/>
-        <CheckBox x:Name="AllTick" Style="{StaticResource Tick}" Content="Tout cocher" Margin="0,0,0,10" Click="OnAll"/>
+        <CheckBox x:Name="AllTick" Style="{StaticResource Tick}" Content="{l:T prompt.all}" Margin="0,0,0,10" Click="OnAll"/>
       </StackPanel>
       <StackPanel DockPanel.Dock="Bottom">
-        <CheckBox x:Name="RememberTick" Style="{StaticResource Tick}" Margin="0,16,0,18"><TextBlock TextWrapping="Wrap" Text="Retenir : toujours fermer ce qui est coché, toujours garder le reste"/></CheckBox>
+        <CheckBox x:Name="RememberTick" Style="{StaticResource Tick}" Margin="0,16,0,18"><TextBlock TextWrapping="Wrap" Text="{l:T prompt.remember}"/></CheckBox>
         <DockPanel>
-          <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="OnCloseApps" IsEnabled="False" Content="Fermer"/>
-          <Button Style="{StaticResource Quiet}" HorizontalAlignment="Left" Content="Tout garder" Click="OnKeep"/>
+          <Button DockPanel.Dock="Left" Style="{StaticResource Quiet}" VerticalAlignment="Center" Margin="0,0,16,0" Content="{l:T prompt.keep}" Click="OnKeep"/>
+          <Button x:Name="CloseButton" Style="{StaticResource Primary}" HorizontalAlignment="Right" Click="OnCloseApps" IsEnabled="False"><TextBlock x:Name="CloseText" Text="{l:T prompt.close}" TextWrapping="Wrap" TextAlignment="Center"/></Button>
         </DockPanel>
       </StackPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <ItemsControl x:Name="List" Focusable="False" Margin="0,0,6,0"><ItemsControl.ItemTemplate><DataTemplate>
           <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
             <CheckBox Style="{StaticResource Tick}" IsChecked="{Binding Selected}" Click="OnTick" AutomationProperties.Name="{Binding Name}"><DockPanel>
-              <TextBlock DockPanel.Dock="Right" Text="{Binding Memory}" FontFamily="{StaticResource Sign}" FontSize="16" VerticalAlignment="Center" Margin="12,0,0,0"/>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding Memory}" FontFamily="{DynamicResource Sign}" FontSize="16" VerticalAlignment="Center" Margin="12,0,0,0"/>
               <Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,12,0"/>
-              <StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Reason}" Foreground="{StaticResource Soft}" FontSize="12.5"/></StackPanel>
+              <StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Reason}" Foreground="{StaticResource Soft}" FontSize="12.5" TextWrapping="Wrap"/></StackPanel>
             </DockPanel></CheckBox>
           </Border>
         </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
       </ScrollViewer>
     </DockPanel>
-    <DockPanel x:Name="Result" Visibility="Collapsed" Margin="20,18,28,18"><l:KatanaPlayer x:Name="Victory" DockPanel.Dock="Left" Width="130" Height="130" Margin="0,0,16,0" Visibility="Collapsed"/><StackPanel VerticalAlignment="Center" Margin="8,8,0,8"><TextBlock x:Name="ResultSize" FontFamily="{StaticResource Sign}" FontSize="34" FontWeight="SemiBold"/><TextBlock x:Name="ResultText" Foreground="{StaticResource Soft}" TextWrapping="Wrap"/></StackPanel></DockPanel>
-    <l:SlashLayer x:Name="Slash"/>
+    <DockPanel x:Name="Result" Visibility="Collapsed" Margin="20,18,28,18"><l:KatanaPlayer x:Name="Victory" DockPanel.Dock="Left" Width="130" Height="130" Margin="0,0,16,0" Visibility="Collapsed"/><StackPanel VerticalAlignment="Center" Margin="8,8,0,8"><Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="ResultSize" FontFamily="{DynamicResource Sign}" FontSize="34" FontWeight="SemiBold"/></Viewbox><TextBlock x:Name="ResultText" Foreground="{StaticResource Soft}" TextWrapping="Wrap"/></StackPanel></DockPanel>
+    <l:SlashLayer x:Name="Slash" FlowDirection="LeftToRight"/>
    </Grid>
   </Border>
 </Window>

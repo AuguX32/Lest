@@ -21,7 +21,7 @@ public sealed class SteamWatcher
         stopped = id == 0 && Current != 0;
         if (id == Current) return false;
         Current = id;
-        GameName = id == 0 ? null : FindName(id) ?? "Ton jeu";
+        GameName = id == 0 ? null : FindName(id) ?? Lang.T("game.unknown");
         return id != 0;
     }
 

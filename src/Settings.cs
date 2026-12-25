@@ -8,12 +8,17 @@ public sealed class SavedRule { public string Name { get; set; } = ""; public Ve
 
 public sealed class Settings
 {
+#if DEBUG
+    const string RunKey = @"Software\LestTest-Run"; // un test ne touche jamais au vrai démarrage de Windows
+#else
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+#endif
     public static string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Lest");
     static string FilePath => Path.Combine(Dir, "reglages.json");
 
     public bool AutoMode { get; set; } = true;
     public string Icone { get; set; } = "Katana"; // lu aussi par le veilleur, voir IconChoice.Current
+    public string Langue { get; set; } = ""; // vide : suit Windows ; lu aussi par le veilleur, voir Lang.Saved
     public bool LightenKept { get; set; } = true;
     public Dictionary<string, SavedRule> Rules { get; set; } = new();
 

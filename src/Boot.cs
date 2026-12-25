@@ -22,7 +22,7 @@ static class Boot
                 var m = Regex.Match(Environment.ExpandEnvironmentVariables(cmd), "^\\s*(?:\"([^\"]+)\"|(.+?\\.exe))", RegexOptions.IgnoreCase);
                 var path = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
                 var exists = File.Exists(path);
-                rows.Add(new BootRow { Id = @"Run\" + name, Name = exists ? Scanner.NameOf(path) : name, Source = "Se lance à l'ouverture de session", Path = exists ? path : null, Enabled = IsOn(@"Run\" + name), Toggle = true });
+                rows.Add(new BootRow { Id = @"Run\" + name, Name = Lang.Isolate(exists ? Scanner.NameOf(path) : name), Source = Lang.T("boot.session"), Path = exists ? path : null, Enabled = IsOn(@"Run\" + name), Toggle = true });
             }
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
         if (Directory.Exists(folder))
@@ -30,7 +30,7 @@ static class Boot
             {
                 var file = Path.GetFileName(f);
                 if (file.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
-                rows.Add(new BootRow { Id = @"StartupFolder\" + file, Name = Path.GetFileNameWithoutExtension(file), Source = "Dossier Démarrage", Path = f, Enabled = IsOn(@"StartupFolder\" + file), Toggle = true });
+                rows.Add(new BootRow { Id = @"StartupFolder\" + file, Name = Lang.Isolate(Path.GetFileNameWithoutExtension(file)), Source = Lang.T("boot.folder"), Path = f, Enabled = IsOn(@"StartupFolder\" + file), Toggle = true });
             }
         using (var root = Registry.CurrentUser.OpenSubKey(Store))
             foreach (var family in root?.GetSubKeyNames() ?? Array.Empty<string>())
@@ -42,7 +42,7 @@ static class Boot
                     using var t = app!.OpenSubKey(task);
                     if (t?.GetValue("State") is not int state || state != 2) continue;
                     var name = family[(family.IndexOf('.') + 1)..].Split('_')[0];
-                    rows.Add(new BootRow { Id = family + task, Name = Regex.Replace(name, "(?<=[a-z])(?=[A-Z])", " "), Source = "Appli du Store, à régler dans Windows", Enabled = true });
+                    rows.Add(new BootRow { Id = family + task, Name = Lang.Isolate(Regex.Replace(name, "(?<=[a-z])(?=[A-Z])", " ")), Source = Lang.T("boot.store"), Enabled = true });
                     break;
                 }
             }

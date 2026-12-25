@@ -17,8 +17,9 @@ public partial class PromptWindow : Window
         Icon = Artwork.WindowIcon(IconChoice.All[IconChoice.Current()]);
         _rows = apps.Select(a => new Row(a)).ToList();
         List.ItemsSource = _rows;
-        TitleText.Text = game is null ? "Je ferme aussi ça ?" : $"{game} démarre. Je ferme aussi ça ?";
-        SubText.Text = "J'ai un doute sur ces applis. Coche celles dont tu n'as pas besoin.";
+        TitleText.Text = game is null ? Lang.T("prompt.title") : Lang.T("prompt.title.game", game);
+        Title = "Lest - " + Lang.T("prompt.title");
+        SubText.Text = Lang.T("prompt.sub");
         Closed += (_, _) => _answer.TrySetResult(new());
         Loaded += (_, _) =>
         {
@@ -36,7 +37,7 @@ public partial class PromptWindow : Window
         var picked = _rows.Where(r => r.Selected).ToList();
         AllTick.IsChecked = picked.Count == _rows.Count;
         CloseButton.IsEnabled = picked.Count > 0;
-        CloseButton.Content = picked.Count == 0 ? "Fermer" : $"Fermer et libérer ≈ {Format.Size(picked.Sum(r => r.App.Memory))}";
+        CloseText.Text = picked.Count == 0 ? Lang.T("prompt.close") : Lang.T("prompt.close.size", Lang.Size(picked.Sum(r => r.App.Memory)));
     }
     void OnCloseApps(object s, RoutedEventArgs e) => Finish(_rows.Where(r => r.Selected).Select(r => r.App).ToList());
     void OnKeep(object s, RoutedEventArgs e) => Finish(new());
@@ -44,7 +45,7 @@ public partial class PromptWindow : Window
     {
         Remember = RememberTick.IsChecked == true;
         Question.IsHitTestVisible = false;
-        CloseButton.Content = "Fermeture…";
+        CloseText.Text = Lang.T("prompt.closing");
         _answer.TrySetResult(picked);
         if (picked.Count == 0) Close();
     }
@@ -56,11 +57,11 @@ public partial class PromptWindow : Window
         var freed = results.Sum(r => r.Freed);
         await Slash.Cut(_rows.Where(r => closed.Contains(r.App)).Select(r => List.ItemContainerGenerator.ContainerFromItem(r)).OfType<FrameworkElement>().ToList(), .8);
         if (!IsVisible) return;
-        ResultSize.Text = freed > 0 ? $"≈ {Format.Size(freed)} libérés" : "Rien n'a été fermé";
+        ResultSize.Text = freed > 0 ? Lang.T("result.freed", Lang.Size(freed)) : Lang.T("result.nothing");
         ResultText.Text = text;
         Question.Visibility = Visibility.Collapsed; Result.Visibility = Visibility.Visible;
         if (celebrate) { Victory.Visibility = Visibility.Visible; await Victory.PlayOnce("partie"); }
-        else await Task.Delay(text.Length > 80 ? 4500 : 2200);
+        else await Task.Delay(results.Any(r => r.Outcome != Outcome.Closed) ? 4500 : 2200);
         if (IsVisible) Close();
     }
 }

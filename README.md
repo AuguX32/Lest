@@ -19,6 +19,7 @@ Lest is a lightweight Windows utility that helps make room for a game by managin
 - **You're in control** — choose Keep, Ask or Close for applications, and review the memory overview before releasing memory manually.
 - **Discreet by design** — optional working-set trimming for retained apps; restores their memory priority after the game ends.
 - **Startup management** — view and manage supported Windows startup entries.
+- **36 languages** — follows the Windows language, falls back to English, or choose one in Settings. Right-to-left layout for Arabic, Hebrew and Persian. Everything is local; only the language in use is read.
 - **Three icon styles** — Katana (default), Lift and Orion. Pixel-art animation plays after a successful release.
 
 ## Get started
@@ -41,7 +42,11 @@ The compiled `dist/Lest.exe` is the application. No installer is required. Build
 
 ## Tests and performance
 
-The [development test report](TESTS.md) records five isolated scenarios with disposable processes and a simulated Steam launch, icon checks and idle memory measurements. On the development PC, Lest 3's watcher was measured at **5.7 MiB working set** and **5.7 MiB committed private memory**; the window used about 104 MiB working set. These are measurements from one machine, not universal targets. Real Steam gameplay, real-world application closure and high-DPI displays have not been comprehensively validated for v3.0.0.
+The [development test report](TESTS.md) covers the 36 languages, five isolated closing scenarios with disposable processes and a simulated Steam launch, icon checks and idle memory. On the development PC the 3.1 watcher used about **1.1 MB private** and **5.8 MB working set**, the same as 3.0.0 within 0.1 MB. These are measurements from one machine. Real Steam gameplay, real-world application closure and high-DPI displays have not been validated.
+
+### Translations
+
+Each language is one file in `src/langues`, one `key = text` line per string. Keep the `{0}` placeholders and the `tray.*` lines first, add new codes to `Lang.cs` and `LangUi.cs`, then run `python tests/langues.py`. Translations other than French and English have not been reviewed by native speakers; [TESTS.md](TESTS.md) lists which need review first.
 
 The `tests/` scripts are developer test fixtures. They require a separate Debug build with test hooks, disposable processes and isolated settings. Do not execute them against the normal release or a real working session.
 

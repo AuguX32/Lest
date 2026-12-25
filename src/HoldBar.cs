@@ -33,7 +33,7 @@ public sealed class HoldBar : Canvas
                 SetTop(el, 0); SetLeft(el, x); Children.Add(el); _blocks[b.Key] = el;
             }
             el!.Background = b.Fill;
-            el.ToolTip = $"{b.Label} · {Format.Size((long)b.Value)}";
+            el.ToolTip = $"{b.Label} · {Lang.Size((long)b.Value)}";
             Move(el, WidthProperty, Math.Max(1, w - 2), animate);
             Move(el, LeftProperty, x, animate && !fresh);
             x += w;

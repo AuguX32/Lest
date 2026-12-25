@@ -7,17 +7,6 @@ using System.Windows.Media.Imaging;
 
 namespace Lest;
 
-public static class Format
-{
-    static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
-    public static string Count(int n) => n == 1 ? "1 appli fermée" : $"{n} applis fermées";
-    public static string Size(long bytes)
-    {
-        var mb = bytes / 1048576.0;
-        return mb >= 1000 ? (mb / 1024).ToString("0.0", Fr) + " Go" : Math.Max(1, Math.Round(mb)).ToString("0", Fr) + " Mo";
-    }
-}
-
 public static class Icons
 {
     static readonly Dictionary<string, ImageSource?> Cache = new(StringComparer.OrdinalIgnoreCase);
@@ -42,9 +31,9 @@ public sealed class Row : INotifyPropertyChanged
     public AppGroup App { get; private set; }
     public Row(AppGroup app, Action<Row, Verdict>? setRule = null) { App = app; _setRule = setRule; }
 
-    public string Name => App.Name;
+    public string Name => Lang.Isolate(App.Name);
     public string Reason => App.Reason;
-    public string Memory => Format.Size(App.Memory);
+    public string Memory => Lang.Size(App.Memory);
     public ImageSource? Icon => Icons.For(App.Path);
     public bool Selected { get; set; }
     public bool IsKeep { get => App.Verdict == Verdict.Keep; set => Set(value, Verdict.Keep); }

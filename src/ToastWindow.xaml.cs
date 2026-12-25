@@ -16,8 +16,8 @@ public partial class ToastWindow : Window
         var a = SystemParameters.WorkArea; Left = a.Right - Width - 20; Top = a.Bottom - Height - 20;
         foreach (var r in closed.OrderByDescending(r => r.Freed).Take(5))
             Icons.Children.Add(new Image { Source = Lest.Icons.For(r.App.Path), Width = 44, Height = 44, Margin = new Thickness(11, 0, 11, 0) });
-        SizeText.Text = $"≈ {Format.Size(closed.Sum(r => r.Freed))} libérés";
-        NamesText.Text = "Fermés : " + string.Join(", ", closed.Select(r => r.App.Name));
+        SizeText.Text = Lang.T("result.freed", Lang.Size(closed.Sum(r => r.Freed)));
+        NamesText.Text = Lang.T("toast.closed", Lang.Names(closed.Select(r => r.App.Name)));
         SourceInitialized += (_, _) => { var h = new WindowInteropHelper(this).Handle; Native.SetWindowLongW(h, -20, Native.GetWindowLongW(h, -20) | 0x20 | 0x80 | 0x08000000); };
     }
 

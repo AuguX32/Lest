@@ -97,18 +97,18 @@ public static class Scanner
     {
         if (settings.Rules.TryGetValue(g.Key, out var rule))
         {
-            (g.Verdict, g.Reason) = (rule.Verdict, "Ton choix");
-            if (rule.Verdict == Verdict.Close && g.MicInUse) (g.Verdict, g.Reason) = (Verdict.Ask, "Utilise ton micro en ce moment");
+            (g.Verdict, g.Reason) = (rule.Verdict, Lang.T("reason.choice"));
+            if (rule.Verdict == Verdict.Close && g.MicInUse) (g.Verdict, g.Reason) = (Verdict.Ask, Lang.T("reason.mic"));
             return;
         }
         var low = g.Path.ToLowerInvariant();
         (g.Verdict, g.Reason) =
-            HardwarePaths.Any(low.Contains) ? (Verdict.Keep, "Pilote ou périphérique")
-            : g.MicInUse ? (Verdict.Ask, "Utilise ton micro en ce moment")
-            : g.HasWindow ? (Verdict.Ask, "Une fenêtre est ouverte")
-            : SafeInBackground.Contains(System.IO.Path.GetFileName(g.Path)) ? (Verdict.Close, "En arrière-plan, sans risque connu")
-            : SyncPaths.Any(low.Contains) ? (Verdict.Ask, "Synchronise peut-être tes fichiers")
-            : (Verdict.Ask, "En arrière-plan, je ne suis pas sûr");
+            HardwarePaths.Any(low.Contains) ? (Verdict.Keep, Lang.T("reason.hardware"))
+            : g.MicInUse ? (Verdict.Ask, Lang.T("reason.mic"))
+            : g.HasWindow ? (Verdict.Ask, Lang.T("reason.window"))
+            : SafeInBackground.Contains(System.IO.Path.GetFileName(g.Path)) ? (Verdict.Close, Lang.T("reason.safe"))
+            : SyncPaths.Any(low.Contains) ? (Verdict.Ask, Lang.T("reason.sync"))
+            : (Verdict.Ask, Lang.T("reason.unsure"));
     }
 
     /// Applis encore ouvertes qu'on peut alléger sans gêner : ni micro, ni pilote, plus les pages web internes de Steam.
@@ -168,7 +168,7 @@ public static class Scanner
         lock (Names)
         {
             if (Names.TryGetValue(path, out var n)) return n;
-            n = System.IO.Path.GetFileName(path).ToLowerInvariant() switch { "ms-teams.exe" => "Microsoft Teams", "phoneexperiencehost.exe" => "Mobile connecté", "ollama app.exe" => "Ollama", _ => null };
+            n = System.IO.Path.GetFileName(path).ToLowerInvariant() switch { "ms-teams.exe" => "Microsoft Teams", "phoneexperiencehost.exe" => Lang.Code == "fr" ? "Mobile connecté" : "Phone Link", "ollama app.exe" => "Ollama", _ => null };
             if (n != null) return Names[path] = n;
             try { n = FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             if (string.IsNullOrEmpty(n) || n.Length > 40) n = System.IO.Path.GetFileNameWithoutExtension(path);

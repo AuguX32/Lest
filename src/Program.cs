@@ -87,7 +87,7 @@ static class Watcher
 
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern nint FindWindowW(string cls, string? name);
 
-    const uint Callback = 0x8001, IconChanged = 0x8002;
+    const uint Callback = 0x8001, IconChanged = 0x8002; // icône ou langue
     static string ClassName => "LestVeille" + Program.Suffix;
     static readonly WndProc Proc = OnMessage;
     static NotifyData _icon;
@@ -106,7 +106,7 @@ static class Watcher
         _taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
         _icon = new NotifyData
         {
-            Size = Marshal.SizeOf<NotifyData>(), Hwnd = hwnd, Id = 1, Flags = 7, Callback = Callback, Tip = "Lest attend ton prochain jeu", Info = "", Title = "",
+            Size = Marshal.SizeOf<NotifyData>(), Hwnd = hwnd, Id = 1, Flags = 7, Callback = Callback, Tip = Lang.Tray()["tray.tip"], Info = "", Title = "",
             Icon = TrayIcon()
         };
         Shell_NotifyIconW(0, ref _icon);
@@ -150,17 +150,18 @@ static class Watcher
         if (m == _taskbarCreated && m != 0) Shell_NotifyIconW(0, ref _icon); // l'explorateur a redémarré
         else if (m == IconChanged)
         {
-            var old = _icon.Icon; _icon.Icon = TrayIcon();
+            Lang.Reset();
+            var old = _icon.Icon; _icon.Icon = TrayIcon(); _icon.Tip = Lang.Tray()["tray.tip"];
             Shell_NotifyIconW(1, ref _icon); Native.DestroyIcon(old);
             Native.EmptyWorkingSet(Native.GetCurrentProcess());
         }
         else if (m == Callback && (int)l == 0x202) Spawn("");
         else if (m == Callback && (int)l == 0x205)
         {
-            var menu = CreatePopupMenu();
-            AppendMenuW(menu, 0, 1, "Ouvrir Lest"); AppendMenuW(menu, 0, 2, "Libérer maintenant"); AppendMenuW(menu, 0x800, 0, ""); AppendMenuW(menu, 0, 3, "Quitter");
+            var menu = CreatePopupMenu(); var t = Lang.Tray();
+            AppendMenuW(menu, 0, 1, t["tray.open"]); AppendMenuW(menu, 0, 2, t["tray.release"]); AppendMenuW(menu, 0x800, 0, ""); AppendMenuW(menu, 0, 3, t["tray.quit"]);
             GetCursorPos(out var p); SetForegroundWindow(h);
-            var pick = TrackPopupMenu(menu, 0x100 | 0x20, p.X, p.Y, 0, h, 0);
+            var pick = TrackPopupMenu(menu, 0x100u | 0x20 | (Lang.Rtl ? 0x8000u : 0), p.X, p.Y, 0, h, 0);
             DestroyMenu(menu);
             if (pick == 1) Spawn(""); else if (pick == 2) Spawn("--liberer"); else if (pick == 3) _quit = true;
         }
@@ -176,12 +177,12 @@ static class Watcher
         nint icon = choice == 0 ? 0 : IconChoice.Load(choice, size);
         if (icon == 0) icon = LoadImageW(GetModuleHandleW(null), 32512, 1, size, size, 0);
 #if DEBUG
-        TestHooks.Log("tray.txt", $"{IconChoice.All[choice]} {size}px {(icon != 0 ? "ok" : "ECHEC")}");
+        TestHooks.Log("tray.txt", $"{IconChoice.All[choice]} {size}px {Lang.Code} {(icon != 0 ? "ok" : "ECHEC")}");
 #endif
         return icon;
     }
 
-    public static void RefreshIcon() { var h = FindWindowW(ClassName, null); if (h != 0) Native.PostMessageW(h, IconChanged, 0, 0); }
+    public static void Refresh() { var h = FindWindowW(ClassName, null); if (h != 0) Native.PostMessageW(h, IconChanged, 0, 0); }
 
     public static void Spawn(string arg)
     {

@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>assets\lest-katana.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>3.0.0</Version>
+    <Version>3.1.0</Version>
     <Product>Lest</Product>
     <AssemblyTitle>Lest</AssemblyTitle>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
@@ -27,5 +27,6 @@
     <EmbeddedResource Include="assets\orion\Lest-Lift.ico" LogicalName="icone-Lift.ico" />
     <EmbeddedResource Include="assets\orion\Lest-Orion.ico" LogicalName="icone-Orion.ico" />
     <EmbeddedResource Include="assets\orion\Lest-Katana.gif" LogicalName="katana.gif" />
+    <EmbeddedResource Include="langues\*.txt" LogicalName="langue-%(Filename).txt" />
   </ItemGroup>
 </Project>

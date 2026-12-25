@@ -21,6 +21,7 @@ public partial class App : Application
         // Deux fois moins de mémoire, et la carte graphique reste entièrement au jeu.
         System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         Settings = Settings.Load();
+        LangLook.Apply(Resources);
         Steam.Poll(out _);
         if (_game)
         {
@@ -32,8 +33,7 @@ public partial class App : Application
             return;
         }
         if (Settings.StartWithWindows) Settings.StartWithWindows = true; // suit l'appli si elle a été déplacée
-        _main = new MainWindow(this);
-        _main.Closed += (_, _) => Shutdown(); // la fenêtre quitte la mémoire, le veilleur reste
+        _main = NewWindow();
         Listen("Lest-afficher", ShowMain);
         Listen("Lest-liberer", async () => { ShowMain(); await ReleaseByHand(); });
         ShowMain();
@@ -47,6 +47,26 @@ public partial class App : Application
     {
         var ev = new EventWaitHandle(false, EventResetMode.AutoReset, name + Lest.Program.Suffix);
         ThreadPool.RegisterWaitForSingleObject(ev, (_, _) => Dispatcher.BeginInvoke(act), null, -1, false);
+    }
+
+    MainWindow NewWindow()
+    {
+        var w = new MainWindow(this);
+        w.Closed += (_, _) => { if (_main == w) Shutdown(); }; // la fenêtre quitte la mémoire, le veilleur reste
+        return w;
+    }
+
+    /// Enregistre la langue, puis rouvre la fenêtre au même endroit : tous les textes sont relus, rien d'autre ne change.
+    public void ChangeLanguage(string code)
+    {
+        Settings = Settings.Update(s => s.Langue = code);
+        Lang.Reset();
+        LangLook.Apply(Resources);
+        var old = _main!;
+        _main = NewWindow();
+        _main.TakePlaceOf(old);
+        old.Close();
+        Watcher.Refresh();
     }
 
     void ShowMain() { _main!.Show(); if (_main.WindowState == WindowState.Minimized) _main.WindowState = WindowState.Normal; _main.Activate(); }
@@ -72,14 +92,14 @@ public partial class App : Application
         try
         {
             var settings = Settings;
-            _main!.SetStatus("Lest prépare la lame…");
+            _main!.SetStatus(Lang.T("status.preparing"));
             var apps = await Task.Run(() => Scanner.Scan(settings));
             var results = await Closer.CloseAll(apps.Where(a => a.Verdict == Verdict.Close));
             await _main.CutRows(results.Where(r => r.Outcome == Outcome.Closed).Select(r => r.App.Key).ToHashSet());
             results.AddRange(await Ask(apps, null, results));
             var lighter = Settings.LightenKept ? await Lighten(false) : 0;
-            _main.SetStatus(Describe(results) + (lighter > 0 ? " Les applis restantes sont allégées." : ""));
-            if (Success.Of(results)) await _main.PlayVictory($"≈ {Format.Size(results.Sum(r => r.Freed))} libérés", "libération");
+            _main.SetStatus(Lang.Join(Describe(results), lighter > 0 ? Lang.T("result.lighter") : ""));
+            if (Success.Of(results)) await _main.PlayVictory(Lang.T("result.freed", Lang.Size(results.Sum(r => r.Freed))), "libération");
         }
         finally { Busy = false; }
         await _main!.RefreshAsync();
@@ -115,14 +135,14 @@ public partial class App : Application
         return results;
     }
 
-    static string Describe(List<CloseResult> results)
+    public static string Describe(List<CloseResult> results)
     {
         var closed = results.Where(r => r.Outcome == Outcome.Closed).ToList();
         var waiting = results.Where(r => r.Outcome == Outcome.WaitingForUser).Select(r => r.App.Name).ToList();
         var refused = results.Where(r => r.Outcome == Outcome.Refused).Select(r => r.App.Name).ToList();
-        var text = closed.Count == 0 ? "Aucune appli fermée." : $"{Format.Count(closed.Count)}, environ {Format.Size(closed.Sum(r => r.Freed))} libérés.";
-        if (waiting.Count > 0) text += $" Laissé ouvert, attend ta réponse : {string.Join(", ", waiting)}.";
-        if (refused.Count > 0) text += $" Windows a refusé de fermer : {string.Join(", ", refused)}.";
-        return text;
+        var size = Lang.Size(closed.Sum(r => r.Freed));
+        return Lang.Join(closed.Count switch { 0 => Lang.T("result.none"), 1 => Lang.T("result.closed.one", size), var n => Lang.T("result.closed.other", n, size) },
+            waiting.Count > 0 ? Lang.T("result.waiting", Lang.Names(waiting)) : "",
+            refused.Count > 0 ? Lang.T("result.refused", Lang.Names(refused)) : "");
     }
 }
