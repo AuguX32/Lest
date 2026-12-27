@@ -17,6 +17,7 @@ Lest is a lightweight Windows utility that helps make room for a game by managin
 
 - **Automatic Steam detection** — an event-driven Win32 watcher, without loading the WPF interface at idle.
 - **You're in control** — choose Keep, Ask or Close for applications, and review the memory overview before releasing memory manually.
+- **Simulate, then release** — *Simulate* closes nothing and shows three columns side by side: apps that would be closed, asked about and kept, with the memory at stake. *Free up now* really does it, with the same rules.
 - **Discreet by design** — optional working-set trimming for retained apps; restores their memory priority after the game ends.
 - **Startup management** — view and manage supported Windows startup entries.
 - **36 languages** — follows the Windows language, falls back to English, or choose one in Settings. Right-to-left layout for Arabic, Hebrew and Persian. Everything is local; only the language in use is read.
@@ -52,7 +53,7 @@ The `tests/` scripts are developer test fixtures. They require a separate Debug 
 
 ## En français
 
-Lest libère de la place en mémoire avant de jouer. Il détecte le lancement d'un jeu Steam et applique des règles **Garder / Demander / Fermer** configurables. Au repos, le veilleur reste dans la zone de notification. Pense à enregistrer tes documents avant toute libération et à protéger les applications importantes ; le gain de FPS n'est pas garanti.
+Lest libère de la place en mémoire avant de jouer. Il détecte le lancement d'un jeu Steam et applique des règles **Garder / Demander / Fermer** configurables. **Simuler** montre côte à côte ce qui serait fermé, demandé ou gardé, sans rien fermer ; **Libérer maintenant** le fait vraiment, avec les mêmes règles. Au repos, le veilleur reste dans la zone de notification. Pense à enregistrer tes documents avant toute libération et à protéger les applications importantes ; le gain de FPS n'est pas garanti.
 
 ## Credits
 

@@ -15,7 +15,6 @@ public partial class MainWindow : Window
     readonly App _app;
     readonly ObservableCollection<Row> _rows = new();
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(3) };
-    const long SmallApp = 5L * 1024 * 1024;
     bool _scanning, _cutting;
     DateTime _stamp;
     double _shownFree;
@@ -32,8 +31,64 @@ public partial class MainWindow : Window
         AutoText.Text = Lang.T("set.auto.text", Lang.T("verdict.close"), Lang.T("verdict.ask"));
         NoRules.Text = Lang.T("rules.none", Lang.T("tab.apps"));
         foreach (var (tile, name) in new[] { (IconKatana, "look.katana"), (IconLift, "look.memory"), (IconOrion, "look.monogram") }) AutomationProperties.SetName(tile, Lang.T("look.icon", Lang.T(name)));
+        SimNote.Text = Lang.T("sim.note", Lang.T("apps.release"));
+        _columns = new[] { new SimColumn(this, Verdict.Close, "Buoy", "legend.close"), new SimColumn(this, Verdict.Ask, "Sand", "legend.ask"), new SimColumn(this, Verdict.Keep, "Kept", "legend.keep") };
         LoadSettings();
         SetStatus();
+    }
+
+    readonly SimColumn[] _columns;
+    public bool Simulating { get; private set; }
+
+    /// Une colonne de la simulation : un verdict, le nombre d'applis, leur mémoire, et la liste.
+    sealed class SimColumn
+    {
+        public readonly Verdict Verdict;
+        readonly TextBlock _total = new() { FontSize = 13, Foreground = Paint("Soft"), Margin = new Thickness(0, 1, 0, 8) };
+        readonly TextBlock _none = new() { Text = Lang.T("sim.none"), Foreground = Paint("Soft"), Margin = new Thickness(0, 5, 0, 0) };
+        public readonly ItemsControl List = new() { Focusable = false };
+
+        public SimColumn(MainWindow w, Verdict v, string brush, string title)
+        {
+            Verdict = v;
+            List.ItemTemplate = (DataTemplate)w.Resources["SimRow"];
+            var head = new StackPanel { Children = { new TextBlock { Text = Lang.T(title), Foreground = Paint(brush), FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap }, _total } };
+            DockPanel.SetDock(head, Dock.Top);
+            var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = new StackPanel { Margin = new Thickness(0, 0, 6, 0), Children = { _none, List } } };
+            w.SimColumns.Children.Add(new Border { Background = Paint("Panel"), BorderBrush = Paint(brush), BorderThickness = new Thickness(0, 3, 0, 0), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 10, 8, 10), Margin = new Thickness(6, 0, 6, 0), Child = new DockPanel { Children = { head, scroll } } });
+        }
+
+        /// Rend la mémoire totale de la colonne.
+        public long Show(IEnumerable<Row> all)
+        {
+            var rows = all.Where(r => r.App.Verdict == Verdict).OrderByDescending(r => r.App.Memory).ToList();
+            // Même contenu : les lignes se mettent à jour seules et le défilement ne bouge pas.
+            if (List.ItemsSource is not List<Row> old || !old.SequenceEqual(rows)) List.ItemsSource = rows;
+            var sum = rows.Sum(r => r.App.Memory);
+            _none.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _total.Text = rows.Count == 0 ? "0" : $"{rows.Count.ToString("N0", Lang.Culture)} · {Lang.Size(sum)}";
+            return sum;
+        }
+    }
+
+    /// Montre ou quitte la simulation. Rien n'est jamais fermé d'ici.
+    public void Simulate(bool on)
+    {
+        if (Simulating == on) return;
+        Simulating = on;
+        SimButton.Content = Lang.T(on ? "sim.exit" : "sim.open");
+        AppScroll.Visibility = Legend.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        SimPage.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (on) { ShowSimulation(); Rise(SimPage, 0); }
+    }
+
+    void ShowSimulation()
+    {
+        var sums = _columns.ToDictionary(c => c.Verdict, c => c.Show(_rows));
+        void Line(TextBlock t, string key, long size) { t.Visibility = size > 0 ? Visibility.Visible : Visibility.Collapsed; if (size > 0) t.Text = Lang.T(key, Lang.Size(size)); }
+        Line(SimGain, "sim.gain", sums[Verdict.Close]);
+        Line(SimMore, "sim.more", sums[Verdict.Ask]);
+        SimSmall.Text = SmallText.Text;
     }
 
     bool _replacing;
@@ -170,9 +225,9 @@ public partial class MainWindow : Window
         foreach (var a in apps) if (_app.Settings.Rules.TryGetValue(a.Key, out var r) && !(a.MicInUse && r.Verdict == Verdict.Close)) (a.Verdict, a.Reason) = (r.Verdict, Lang.T("reason.choice"));
         var sorted = apps.OrderByDescending(a => a.Verdict).ThenByDescending(a => a.Memory).ToList();
         // Les miettes ne méritent pas une ligne, sauf si elles vont être fermées ou ont été réglées.
-        var shown = sorted.Where(a => a.Memory >= SmallApp || a.Verdict == Verdict.Close || _app.Settings.Rules.ContainsKey(a.Key)).ToList();
+        var shown = sorted.Where(a => a.Memory >= App.SmallApp || a.Verdict == Verdict.Close || _app.Settings.Rules.ContainsKey(a.Key)).ToList();
         var hidden = sorted.Count - shown.Count;
-        SmallText.Text = Lang.Join(hidden switch { 0 => "", 1 => Lang.T("apps.small.one", Lang.Size(SmallApp)), _ => Lang.T("apps.small.other", hidden, Lang.Size(SmallApp)) }, Lang.T("apps.untouched"));
+        SmallText.Text = Lang.Join(hidden switch { 0 => "", 1 => Lang.T("apps.small.one", Lang.Size(App.SmallApp)), _ => Lang.T("apps.small.other", hidden, Lang.Size(App.SmallApp)) }, Lang.T("apps.untouched"));
         foreach (var gone in _rows.Where(r => shown.All(a => a.Key != r.App.Key)).ToList()) _rows.Remove(gone);
         var reorder = !AppList.IsMouseOver && !AppList.IsKeyboardFocusWithin; // rien ne bouge sous la souris
         for (var i = 0; i < shown.Count; i++)
@@ -196,6 +251,8 @@ public partial class MainWindow : Window
         Legend.Children.Clear();
         AddLegend("Hull", Lang.T("legend.system"), system); AddLegend("Kept", Lang.T("legend.keep"), Sum(Verdict.Keep)); AddLegend("Sand", Lang.T("legend.ask"), Sum(Verdict.Ask));
         AddLegend("Buoy", Lang.T("legend.close"), Sum(Verdict.Close)); AddLegend("Panel", Lang.T("legend.free"), free);
+        if (Simulating) ShowSimulation();
+        SimButton.IsEnabled = !_app.Busy;
         ReleaseButton.IsEnabled = !_app.Busy && sorted.Any(a => a.Verdict is Verdict.Ask or Verdict.Close);
     }
 
@@ -260,7 +317,10 @@ public partial class MainWindow : Window
         }
     }
 
-    async void OnRelease(object s, RoutedEventArgs e) { ReleaseButton.IsEnabled = false; await _app.ReleaseByHand(); }
+    async void OnRelease(object s, RoutedEventArgs e) => await _app.ReleaseByHand();
+    void OnSimulate(object s, RoutedEventArgs e) => Simulate(!Simulating);
+    /// La vraie libération se joue sur la liste : on quitte la simulation et on bloque les deux boutons.
+    public void PrepareRelease() { Simulate(false); ReleaseButton.IsEnabled = SimButton.IsEnabled = false; }
     void OnAuto(object s, RoutedEventArgs e) { var on = AutoSwitch.IsChecked == true; _app.Settings = Settings.Update(x => x.AutoMode = on); SetStatus(); }
     void OnLight(object s, RoutedEventArgs e) { var on = LightSwitch.IsChecked == true; _app.Settings = Settings.Update(x => x.LightenKept = on); }
     void OnBootToggle(object s, RoutedEventArgs e) { var c = (CheckBox)s; Boot.Set(((BootRow)c.DataContext).Id, c.IsChecked == true); }

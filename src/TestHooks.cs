@@ -46,6 +46,7 @@ static partial class TestHooks
             await Task.Delay(2500);
             foreach (var b in new[] { main.IconLift, main.IconOrion, main.IconKatana, main.IconOrion }) { b.IsChecked = true; await Task.Delay(400); Log("icones.txt", $"{app.Settings.Icone} {IconChoice.All[IconChoice.Current()]}"); }
         }
+        if (Env("LEST_SIMULATION") != null) await Simulation(app, main);
         if (Env("LEST_LANGUES") != null) await Languages(app);
         if (Env("LEST_MISEENPAGE") is { } pages) await Layout(app, pages);
         if (Env("LEST_LANGUES") != null || Env("LEST_MISEENPAGE") != null) { app.Shutdown(); return; }
@@ -72,6 +73,22 @@ static partial class TestHooks
         p.CloseButton.IsEnabled = true; p.CloseButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         await Film(p, dir, "coupe-question.png", p.Conclude(p.List.Items.Cast<Row>().Where(r => r.Selected).Select(r => new CloseResult(r.App, Outcome.Closed, r.App.Memory)).ToList(), "4 applis fermées.", true), 60, 260, 330, 620, 900, 1500, 2100, 2700);
         app.Shutdown();
+    }
+
+    /// Simule, note ce que montre chaque colonne et que rien n'a bougé, change une règle, puis clique sur « Libérer maintenant ».
+    static async Task Simulation(App app, MainWindow main)
+    {
+        void Click(System.Windows.Controls.Button b) => b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        string Seen() => string.Join(" | ", main.SimColumns.Children.Cast<System.Windows.Controls.Border>().Select(c => string.Join(",", Tree(c).OfType<System.Windows.Controls.ItemsControl>().Single().Items.Cast<Row>().Select(r => r.App.Name).Order())));
+        int Alive() => Scanner.Scan(app.Settings).Sum(g => g.Procs.Count);
+        await Task.Delay(3500);
+        var before = Alive(); Click(main.SimButton); await Task.Delay(700); main.UpdateLayout();
+        Log("simulation.txt", "simulation : " + Seen()); Shot(main, Settings.Dir, "simulation.png");
+        await Task.Delay(4000); Log("simulation.txt", $"rien ferme : {before == Alive()}, simulation active : {main.Simulating}");
+        if (main.AppList.Items.Cast<Row>().FirstOrDefault(r => r.App.Name == "bascule") is { } row) { row.IsKeep = true; await Task.Delay(400); Log("simulation.txt", "bascule gardee : " + Seen()); }
+        Click(main.ReleaseButton); Log("simulation.txt", $"liberation : simulation active {main.Simulating}, boutons {main.ReleaseButton.IsEnabled}/{main.SimButton.IsEnabled}");
+        while (app.Busy) await Task.Delay(100);
+        await Task.Delay(500); Log("simulation.txt", $"fini : {main.StatusText.Text}"); Shot(main, Settings.Dir, "apres.png");
     }
 
     public static async void Yes(PromptWindow p)

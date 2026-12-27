@@ -2,6 +2,13 @@
         Title="Lest" Width="940" Height="720" MinWidth="780" MinHeight="560" WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
         FontFamily="{DynamicResource Body}" Language="{DynamicResource Tongue}" NumberSubstitution.Substitution="European" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <WindowChrome.WindowChrome><WindowChrome CaptionHeight="52" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+  <Window.Resources>
+    <DataTemplate x:Key="SimRow"><DockPanel Margin="0,5" ToolTip="{Binding Reason}">
+      <TextBlock DockPanel.Dock="Right" Text="{Binding Memory}" Foreground="{StaticResource Soft}" FontSize="13" VerticalAlignment="Center" Margin="8,0,0,0"/>
+      <Image Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </DockPanel></DataTemplate>
+  </Window.Resources>
   <Grid x:Name="Root" FlowDirection="{DynamicResource Flow}">
     <Grid.RowDefinitions><RowDefinition Height="52"/><RowDefinition/></Grid.RowDefinitions>
     <DockPanel>
@@ -26,7 +33,10 @@
     <Grid x:Name="AppsPage" Grid.Row="1" Margin="28,14,28,0">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
       <DockPanel>
-        <Button x:Name="ReleaseButton" DockPanel.Dock="Right" Margin="20,0,0,0" Style="{StaticResource Primary}" Content="{l:T apps.release}" VerticalAlignment="Center" Click="OnRelease"/>
+        <StackPanel DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center">
+          <Button x:Name="ReleaseButton" Style="{StaticResource Primary}" Content="{l:T apps.release}" Click="OnRelease"/>
+          <Button x:Name="SimButton" Style="{StaticResource Quiet}" Content="{l:T sim.open}" Margin="0,8,0,0" Click="OnSimulate"/>
+        </StackPanel>
         <StackPanel>
           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock FontFamily="{DynamicResource Sign}"><Run x:Name="FreeText" FontSize="52" FontWeight="SemiBold"/><Run x:Name="TotalText" FontSize="20" Foreground="{StaticResource Soft}"/></TextBlock></Viewbox>
           <TextBlock x:Name="StatusText" Foreground="{StaticResource Soft}" FontSize="15" TextWrapping="Wrap" Margin="0,0,24,0"/>
@@ -55,6 +65,16 @@
           <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,14"><TextBlock x:Name="SmallText" Foreground="{StaticResource Soft}" TextWrapping="Wrap"/></Border>
         </StackPanel>
       </ScrollViewer>
+
+      <!-- Simulation : ce que ferait « Libérer maintenant », en trois colonnes toujours visibles ensemble -->
+      <DockPanel x:Name="SimPage" Grid.Row="3" Visibility="Collapsed" Margin="0,18,0,20">
+        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" CornerRadius="8" Padding="16,10" Margin="0,0,0,12"><StackPanel>
+          <TextBlock x:Name="SimNote" TextWrapping="Wrap"/>
+          <WrapPanel><TextBlock x:Name="SimGain" FontFamily="{DynamicResource Sign}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Buoy}" Margin="0,2,16,0"/><TextBlock x:Name="SimMore" Foreground="{StaticResource Sand}" VerticalAlignment="Bottom" Margin="0,0,0,2"/></WrapPanel>
+        </StackPanel></Border>
+        <TextBlock x:Name="SimSmall" DockPanel.Dock="Bottom" Foreground="{StaticResource Soft}" FontSize="12.5" TextWrapping="Wrap" Margin="0,10,0,0"/>
+        <UniformGrid x:Name="SimColumns" Rows="1" Margin="-6,0"/>
+      </DockPanel>
     </Grid>
 
     <ScrollViewer x:Name="BootPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">

@@ -82,6 +82,7 @@ static partial class TestHooks
             {
                 m.Width = width; m.UpdateLayout();
                 m.TabApps.IsChecked = true; m.SetStatus(); await m.RefreshAsync(); await Task.Delay(width > 900 ? 500 : 60); m.UpdateLayout(); Clipped(m.Root, $"applis {width}", Bad); if (shot && width > 900) Shot(m, dir, $"{c}-applis.png");
+                m.Simulate(true); await Task.Delay(width > 900 ? 400 : 60); m.UpdateLayout(); Clipped(m.Root, $"simulation {width}", Bad); if (shot && width > 900) Shot(m, dir, $"{c}-simulation.png"); m.Simulate(false);
                 m.TabBoot.IsChecked = true; await Task.Delay(30); m.UpdateLayout(); Clipped(m.Root, $"démarrage {width}", Bad); if (shot && width > 900) { await Task.Delay(350); Shot(m, dir, $"{c}-demarrage.png"); }
                 m.TabSettings.IsChecked = true; await Task.Delay(30); m.UpdateLayout(); Clipped(m.Root, $"réglages {width}", Bad); if (shot && width > 900) { await Task.Delay(350); Shot(m, dir, $"{c}-reglages.png"); }
             }

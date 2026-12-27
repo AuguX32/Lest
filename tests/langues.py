@@ -42,7 +42,7 @@ for c, (d, o) in all_.items():
     for k in ('prompt.title', 'prompt.title.game'): check(d[k].endswith(q), c, k, 'la question doit rester une question', d[k])
 # Clés utilisées = clés définies ; aucun texte visible écrit en dur
 code = {f: open(f, encoding='utf-8-sig').read() for f in glob.glob(src + '/*.cs') + glob.glob(src + '/*.xaml')}
-used = set(); keyre = r'"((?:tray|window|tab|apps|verdict|legend|block|status|game|result|toast|prompt|reason|boot|set|lang|look|rules|unit)\.[a-z.]+)"'
+used = set(); keyre = r'"((?:tray|window|tab|apps|verdict|legend|block|status|game|result|toast|sim|prompt|reason|boot|set|lang|look|rules|unit)\.[a-z.]+)"'
 for f, t in code.items():
     if os.path.basename(f).startswith('Test'): continue
     used |= set(re.findall(keyre, t)) | set(re.findall(r'\{l:T ([a-z.]+)\}', t))

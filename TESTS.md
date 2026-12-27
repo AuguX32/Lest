@@ -133,3 +133,16 @@ Anglais, allemand, japonais, arabe, hébreu, persan, hindi, vietnamien, russe, c
 Un vrai jeu Steam, la fermeture de vraies applications, un écran à 125 % ou plus, un Windows installé dans une autre langue que le français (langue simulée),
 le menu près de l'horloge à l'œil (son contenu est contrôlé, pas son rendu), un lecteur d'écran réel (seule la présence des noms est vérifiée).
 La fenêtre et le veilleur de l'EXE livré n'ont pas été ouverts normalement, car cela aurait remplacé le Lest en cours : ils ont été testés sur la version de test de la même source.
+
+# Ajout après 3.1 : simulation et libération réelle (27/12/2026)
+
+Six textes `sim.*` ajoutés, soit 91 par langue (les nouveaux n'ont pas été relus par des personnes de langue maternelle). `python tests/langues.py` : 0 échec.
+Version de test lancée sous Wine 9 (Linux), **pas sous un vrai Windows**, avec des processus factices. Variable `LEST_SIMULATION=1` en plus de celles de `tests/scenario.ps1`. Pour Wine, la copie de test lisait la mémoire occupée quand la mémoire privée n'était pas fournie.
+Règles enregistrées : fermer `regleferme` et `bascule`, garder `reglegarde`, demander `regledemande`. Le test répond oui à la question sauf pour `garde`.
+```
+simulation : bascule,regleferme,slack | doute,garde,regledemande,winsave | reglegarde
+rien ferme : True, simulation active : True
+bascule gardee : regleferme,slack | doute,garde,regledemande,winsave | bascule,reglegarde
+liberation : fermees regleferme,slack,doute,regledemande ; ouvertes bascule,reglegarde,garde,winsave (non enregistre),jeu
+```
+À refaire sous Windows : `tests/interface.ps1` et `tests/tous-scenarios.ps1`.

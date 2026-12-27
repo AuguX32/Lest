@@ -6,6 +6,7 @@ namespace Lest;
 public partial class App : Application
 {
     const long PromptFloor = 20L * 1024 * 1024; // en dessous, déranger l'utilisateur n'en vaut pas la peine
+    public const long SmallApp = 5L * 1024 * 1024; // en dessous, une appli sans règle n'est ni affichée ni demandée
     bool _game, _releaseNow;
     public Settings Settings { get; set; } = new();
     public SteamWatcher Steam { get; } = new();
@@ -92,7 +93,8 @@ public partial class App : Application
         try
         {
             var settings = Settings;
-            _main!.SetStatus(Lang.T("status.preparing"));
+            _main!.PrepareRelease();
+            _main.SetStatus(Lang.T("status.preparing"));
             var apps = await Task.Run(() => Scanner.Scan(settings));
             var results = await Closer.CloseAll(apps.Where(a => a.Verdict == Verdict.Close));
             await _main.CutRows(results.Where(r => r.Outcome == Outcome.Closed).Select(r => r.App.Key).ToHashSet());
@@ -113,10 +115,13 @@ public partial class App : Application
 
     static List<AppGroup> Doubts(List<AppGroup> apps) => apps.Where(a => a.Verdict == Verdict.Ask && a.Memory >= PromptFloor).ToList();
 
+    /// À la main, on demande pour tout ce que la fenêtre affiche sous « Demander » : la simulation et la libération disent la même chose.
+    static List<AppGroup> DoubtsByHand(List<AppGroup> apps, Settings s) => apps.Where(a => a.Verdict == Verdict.Ask && (a.Memory >= SmallApp || s.Rules.ContainsKey(a.Key))).ToList();
+
     /// Une seule question pour tous les doutes. Sans réponse, rien ne se ferme.
     async Task<List<CloseResult>> Ask(List<AppGroup> apps, string? game, List<CloseResult> before)
     {
-        var doubts = Doubts(apps);
+        var doubts = game is null ? DoubtsByHand(apps, Settings) : Doubts(apps);
         if (doubts.Count == 0 || (game != null && Steam.Current == 0)) return new();
         _prompt = new PromptWindow(doubts, game);
         _prompt.Show();
